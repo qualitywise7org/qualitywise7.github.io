@@ -1,4 +1,42 @@
 // rules_version = '2';
+// ============================================================
+// Unified test schema (added 2026-11). Add these rules inside
+//   match /databases/{database}/documents { ... }
+// in Firebase Console > Firestore > Rules, then Publish.
+//
+// Collections:
+//   tests/{testId}            - question banks (findme/certificate/mock)
+//   test_attempts/{attemptId} - one document per attempt (any feature)
+//   user_certificates/{certId}- issued certificates
+//
+// Depends on the isMasterAdmin() helper documented below (login_roles role).
+// ============================================================
+// // Tests are world-readable so anyone can take one; only a master admin
+// // may create or change a test (protects questions and answer keys).
+// match /tests/{testId} {
+//   allow read: if true;
+//   allow write: if isMasterAdmin();
+// }
+// // A user may create and read their own attempts; master admin reads all.
+// match /test_attempts/{attemptId} {
+//   allow create: if request.auth != null
+//                 && request.resource.data.uid == request.auth.uid;
+//   allow read: if request.auth != null
+//               && (resource.data.uid == request.auth.uid || isMasterAdmin());
+//   allow update: if request.auth != null
+//                 && resource.data.uid == request.auth.uid
+//                 && request.resource.data.uid == request.auth.uid;
+//   allow delete: if false;
+// }
+// // Certificates: a user reads their own; writes come from a passed attempt
+// // (or a master admin). No deletes.
+// match /user_certificates/{certId} {
+//   allow read: if request.auth != null
+//               && (resource.data.uid == request.auth.uid || isMasterAdmin());
+//   allow create: if request.auth != null
+//                 && request.resource.data.uid == request.auth.uid;
+//   allow update, delete: if isMasterAdmin();
+// }
 
 // service cloud.firestore {
 //   match /databases/{database}/documents {
@@ -109,4 +147,48 @@
 //     (get(/databases/$(database)/documents/login_roles/$(request.auth.token.email)).data.role in ["recruiter", "master_admin"]);
 // 		}
 //   }
+// }
+
+// ============================================================
+// Findme (added 2026-10). Add these inside
+//   match /databases/{database}/documents { ... }
+// in Firebase Console > Firestore > Rules, then Publish.
+// Also turn on Authentication > Sign-in method > Anonymous (for
+// findme_sessions) and Google (for the report login, if not already on).
+// ============================================================
+// // Anonymous / logged-in quiz sessions (answers only, no free text)
+// match /findme_sessions/{sessionId} {
+//   allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+//   allow update: if request.auth != null && resource.data.uid == request.auth.uid
+//                 && request.resource.data.uid == request.auth.uid;
+//   allow read, delete: if false;
+// }
+// // The person who unlocked a report: details, consent, counters
+// match /findme_users/{uid} {
+//   allow read: if request.auth != null && request.auth.uid == uid;
+//   allow create, update: if request.auth != null && request.auth.uid == uid
+//                         && request.resource.data.uid == uid
+//                         && request.resource.data.email == request.auth.token.email;
+//   allow delete: if false;
+// }
+// // One document per report generated (for analytics); write-only from the site
+// match /findme_reports/{reportId} {
+//   allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+//   allow read, update, delete: if false;
+// }
+
+// ============================================================
+// Work profiles (added 2026-12). Add inside
+//   match /databases/{database}/documents { ... }
+// The recommendWorkProfiles Cloud Function reads these with the Admin SDK,
+// which is not subject to rules. The site never reads them, so no client
+// gets access. Rules are OR-ed: a broad allow elsewhere (for example
+// match /{document=**} { allow read: if true; }) would still expose them,
+// so keep the catch-all rule limited to isMasterAdmin().
+// ============================================================
+// match /work_profiles/{profileId} {
+//   allow read, write: if false;
+// }
+// match /work_profiles_meta/{docId} {
+//   allow read, write: if false;
 // }

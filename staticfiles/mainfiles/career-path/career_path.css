@@ -1,0 +1,475 @@
+
+/* Career Pathway Graph – JobsDoor360 Light Blue Theme */
+/* All rules scoped under .cpg */
+
+/* ================= MAIN THEME ================= */
+
+.cpg{
+ --bg:#eef7ff;
+ --sf:rgba(255,255,255,0.82);
+ --tx:#1e293b;
+ --mu:#52677f;
+ --bd:#c6def2;
+ --ac:#1976d2;
+ --ac2:rgba(219,239,255,0.85);
+ --am:#b45309;
+ --am2:rgba(255,237,213,0.85);
+ --gy:rgba(226,239,250,0.85);
+ --ln:#60a5fa;
+
+ box-sizing:border-box;
+ background:linear-gradient(135deg,#edf7ff 0%,#e3f2fd 50%,#f5faff 100%);
+ color:var(--tx);
+ font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ padding:22px;
+ border:1px solid #d5e9f8;
+ border-radius:16px;
+ width:100%;
+}
+
+/* ================= FORCE LIGHT THEME ================= */
+
+.cpg[data-theme="dark"]{
+ --bg:#eef7ff;
+ --sf:rgba(255,255,255,0.82);
+ --tx:#1e293b;
+ --mu:#52677f;
+ --bd:#c6def2;
+ --ac:#1976d2;
+ --ac2:rgba(219,239,255,0.85);
+ --am:#b45309;
+ --am2:rgba(255,237,213,0.85);
+ --gy:rgba(226,239,250,0.85);
+ --ln:#60a5fa;
+}
+
+/* ================= BOX SIZING ================= */
+
+.cpg *,.cpg *::before,.cpg *::after{
+ box-sizing:border-box;
+}
+
+/* ================= GENERAL TYPOGRAPHY ================= */
+
+.cpg p{
+ margin:0;
+}
+
+.cpg button{
+ font-family:inherit;
+ text-transform:none;
+ letter-spacing:normal;
+ line-height:1.4;
+ box-shadow:none;
+ margin:0;
+ min-height:0;
+}
+
+/* MAIN HEADING */
+
+.cpg .cpg-title{
+ display:block;
+ width:100%;
+ font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ font-size:32px;
+ font-weight:800;
+ line-height:1.35;
+ letter-spacing:-0.5px;
+ color:#12345a !important;
+ -webkit-text-fill-color:#12345a;
+ opacity:1;
+ visibility:visible;
+ text-shadow:none;
+ margin:0 0 10px;
+ padding:4px 0;
+}
+
+/* SUBHEADING */
+
+.cpg .cpg-sub{
+ color:#52677f;
+ max-width:820px;
+ margin:0 0 18px;
+ font-size:14px;
+ line-height:1.7;
+}
+
+/* ================= SEARCH AND FILTERS ================= */
+
+.cpg-bar{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px 16px;
+ align-items:center;
+ margin-bottom:20px;
+ padding:14px;
+ background:rgba(255,255,255,0.55);
+ border:1px solid #d2e6f5;
+ border-radius:12px;
+ backdrop-filter:blur(8px);
+}
+
+.cpg-bar input[type=search]{
+ flex:1 1 220px;
+ max-width:340px;
+ width:auto;
+ margin:0;
+ padding:9px 12px;
+ border:1px solid #b8d5ed;
+ border-radius:9px;
+ background:rgba(255,255,255,0.9);
+ color:#1e293b;
+ font:inherit;
+ height:auto;
+}
+
+.cpg-bar input[type=search]:focus{
+ outline:2px solid #60a5fa;
+ border-color:#1976d2;
+}
+
+.cpg-chips{
+ display:flex;
+ flex-wrap:wrap;
+ gap:6px;
+}
+
+.cpg-chip{
+ border:1px solid #c6def2;
+ background:rgba(255,255,255,0.85);
+ color:#24476b;
+ border-radius:99px;
+ padding:4px 12px;
+ font-size:13px;
+ cursor:pointer;
+}
+
+.cpg-chip:hover{
+ border-color:#1976d2;
+ background:#e3f2fd;
+}
+
+.cpg-chip.on{
+ background:#1976d2;
+ color:#fff;
+ border-color:#1976d2;
+}
+
+.cpg label.cpg-ck{
+ display:flex;
+ gap:6px;
+ align-items:center;
+ font-size:13px;
+ color:#52677f;
+ cursor:pointer;
+ margin:0;
+}
+
+/* ================= TOP-DOWN FLOW ================= */
+
+.cpg-graph{
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ gap:60px;
+}
+
+.cpg svg.cpg-lines{
+ position:absolute;
+ top:0;
+ left:0;
+ width:100%!important;
+ height:100%!important;
+ max-width:none!important;
+ min-height:0;
+ display:block;
+ pointer-events:none;
+ overflow:visible;
+ z-index:0;
+}
+
+.cpg-tier{
+ position:relative;
+ z-index:1;
+ min-width:0;
+}
+
+.cpg-h{
+ display:inline-block;
+ background:rgba(227,242,253,0.95);
+ padding:5px 12px;
+ font-size:12px;
+ letter-spacing:.08em;
+ text-transform:uppercase;
+ color:#24527a;
+ margin:0 0 12px;
+ font-weight:750;
+ border-radius:6px;
+}
+
+/* ================= EDUCATION NODES ================= */
+
+.cpg-edu{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(125px,1fr));
+ gap:10px;
+}
+
+/* ================= CAREER FIELD NODES ================= */
+
+.cpg-fieldgrid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+ gap:10px;
+}
+
+.cpg-node{
+ display:block;
+ width:100%;
+ text-align:left;
+ border:1.5px solid #b9d8f0;
+ background:rgba(255,255,255,0.88);
+ color:#1e3a5f;
+ border-radius:12px;
+ padding:11px 13px;
+ cursor:pointer;
+ font-size:15px;
+ transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+
+.cpg-node:hover{
+ border-color:#1976d2;
+ background:#e3f2fd;
+}
+
+.cpg-node.on{
+ border-color:#1976d2;
+ background:#dceeff;
+ box-shadow:0 0 0 2px #60a5fa inset;
+}
+
+.cpg-node b{
+ display:block;
+ font-size:14px;
+ color:#173c63;
+}
+
+.cpg-node small{
+ color:#52677f;
+ font-size:12px;
+}
+
+/* ================= NODE INFORMATION ================= */
+
+.cpg-meta{
+ display:flex;
+ flex-wrap:wrap;
+ gap:4px;
+ margin-top:3px;
+}
+
+.cpg-pill{
+ font-size:11px;
+ padding:2px 8px;
+ border-radius:99px;
+ background:#e5eef7;
+ color:#52677f;
+ white-space:nowrap;
+}
+
+.cpg-pill.d{
+ background:#dceeff;
+ color:#1763a5;
+}
+
+.cpg-pill.v{
+ background:#fff0d9;
+ color:#a45308;
+}
+
+/* ================= CAREER LIST ================= */
+
+.cpg-list{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+ gap:8px;
+ max-height:330px;
+ overflow:auto;
+ padding:3px;
+ align-content:start;
+}
+
+.cpg-job{
+ display:block;
+ width:100%;
+ text-align:left;
+ border:1px solid #c6def2;
+ background:rgba(255,255,255,0.9);
+ color:#1e3a5f;
+ border-radius:10px;
+ padding:9px 12px;
+ cursor:pointer;
+ font-size:15px;
+ transition:background .2s ease,border-color .2s ease;
+}
+
+.cpg-job:hover{
+ border-color:#1976d2;
+ background:#eaf5ff;
+}
+
+.cpg-job.on{
+ border-color:#1976d2;
+ background:#dceeff;
+ box-shadow:0 0 0 2px #60a5fa inset;
+}
+
+.cpg-job b{
+ font-size:14px;
+ color:#173c63;
+}
+
+/* ================= CAREER DETAILS PANEL ================= */
+
+.cpg-panel{
+ background:rgba(255,255,255,0.88);
+ border:1.5px solid #9cc9ec;
+ border-radius:14px;
+ padding:18px;
+ backdrop-filter:blur(8px);
+}
+
+.cpg-pt{
+ margin:0 0 6px;
+ font-size:20px;
+ font-weight:750;
+ color:#173c63;
+}
+
+.cpg-body{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+ gap:0 28px;
+}
+
+.cpg-ph{
+ margin:14px 0 5px;
+ font-size:12px;
+ text-transform:uppercase;
+ letter-spacing:.07em;
+ color:#42678a;
+ font-weight:700;
+}
+
+.cpg-empty{
+ color:#52677f;
+ padding:14px 4px;
+}
+
+/* ================= CAREER GROWTH STEPS ================= */
+
+.cpg-steps{
+ display:flex;
+ flex-direction:column;
+}
+
+.cpg-st{
+ position:relative;
+ padding:3px 0 8px 22px;
+ font-size:14px;
+}
+
+.cpg-st::before{
+ content:"";
+ position:absolute;
+ left:5px;
+ top:9px;
+ width:9px;
+ height:9px;
+ border-radius:50%;
+ background:#1976d2;
+}
+
+.cpg-st::after{
+ content:"";
+ position:absolute;
+ left:9px;
+ top:19px;
+ bottom:-2px;
+ width:1.5px;
+ background:#b9d8f0;
+}
+
+.cpg-st:last-child::after{
+ display:none;
+}
+
+/* ================= SKILLS ================= */
+
+.cpg-skills{
+ display:flex;
+ flex-wrap:wrap;
+ gap:5px;
+}
+
+.cpg-sk{
+ background:#dceeff;
+ color:#1763a5;
+ padding:3px 9px;
+ border-radius:8px;
+ font-size:13px;
+}
+
+.cpg-sk.so{
+ background:#e8f0f7;
+ color:#334e68;
+}
+
+/* ================= KEY-VALUE INFORMATION ================= */
+
+.cpg-kv{
+ display:grid;
+ grid-template-columns:auto 1fr;
+ gap:3px 10px;
+ font-size:13px;
+}
+
+.cpg-kv span:nth-child(odd){
+ color:#52677f;
+}
+
+/* ================= DISCLAIMER ================= */
+
+.cpg-note{
+ font-size:12px;
+ color:#52677f;
+ margin:20px 0 0;
+ line-height:1.7;
+}
+
+/* ================= RESPONSIVE DESIGN ================= */
+
+@media(max-width:600px){
+
+ .cpg{
+  padding:12px;
+ }
+
+ .cpg .cpg-title{
+  font-size:24px;
+  line-height:1.4;
+ }
+
+ .cpg-graph{
+  gap:46px;
+ }
+
+ .cpg-bar{
+  padding:10px;
+ }
+
+ .cpg-panel{
+  padding:14px;
+ }
+
+}

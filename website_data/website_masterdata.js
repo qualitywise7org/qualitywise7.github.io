@@ -62,6 +62,121 @@
   {
     "code": "mechanical",
     "name": "Mechanical Engineering"
+  },
+  {
+    "code": "engineering_tech",
+    "name": "Engineering and Technology",
+    "group": "career_stream"
+  },
+  {
+    "code": "medicine_health",
+    "name": "Medicine and Health",
+    "group": "career_stream"
+  },
+  {
+    "code": "pure_science_research",
+    "name": "Science and Research",
+    "group": "career_stream"
+  },
+  {
+    "code": "finance_business",
+    "name": "Finance and Business",
+    "group": "career_stream"
+  },
+  {
+    "code": "entrepreneurship",
+    "name": "Entrepreneurship",
+    "group": "career_stream"
+  },
+  {
+    "code": "law_civil_services",
+    "name": "Law and Civil Services",
+    "group": "career_stream"
+  },
+  {
+    "code": "design_visual",
+    "name": "Design and Visual Arts",
+    "group": "career_stream"
+  },
+  {
+    "code": "performing_arts",
+    "name": "Performing Arts",
+    "group": "career_stream"
+  },
+  {
+    "code": "sports",
+    "name": "Sports and Fitness",
+    "group": "career_stream"
+  },
+  {
+    "code": "content_media",
+    "name": "Content and Media",
+    "group": "career_stream"
+  },
+  {
+    "code": "social_education",
+    "name": "Social Impact and Education",
+    "group": "career_stream"
+  },
+  {
+    "code": "skilled_trades",
+    "name": "Skilled Trades",
+    "group": "career_stream"
+  },
+  {
+    "code": "data_ai",
+    "name": "Data, AI and Analytics",
+    "group": "career_stream"
+  },
+  {
+    "code": "architecture_planning",
+    "name": "Architecture, Design and Planning",
+    "group": "career_stream"
+  },
+  {
+    "code": "agriculture_environment",
+    "name": "Agriculture, Environment and Life Sciences",
+    "group": "career_stream"
+  },
+  {
+    "code": "hospitality_tourism",
+    "name": "Hospitality, Travel and Events",
+    "group": "career_stream"
+  },
+  {
+    "code": "defence_aviation",
+    "name": "Defence, Aviation and Maritime",
+    "group": "career_stream"
+  },
+  {
+    "code": "commerce_accounting",
+    "name": "Commerce, Accounting and Economics",
+    "group": "career_stream"
+  },
+  {
+    "code": "biotech_pharma",
+    "name": "Biotech, Pharma and Healthcare Research",
+    "group": "career_stream"
+  },
+  {
+    "code": "logistics_supply_chain",
+    "name": "Logistics, Supply Chain and Operations",
+    "group": "career_stream"
+  },
+  {
+    "code": "fashion_textile",
+    "name": "Fashion, Textile and Product Design",
+    "group": "career_stream"
+  },
+  {
+    "code": "psychology_wellbeing",
+    "name": "Psychology, Therapy and Wellbeing",
+    "group": "career_stream"
+  },
+  {
+    "code": "environment_sustainability",
+    "name": "Environment, Energy and Sustainability",
+    "group": "career_stream"
   }
 ];
 
