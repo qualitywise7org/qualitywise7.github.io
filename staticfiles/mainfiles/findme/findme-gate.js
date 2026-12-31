@@ -18,9 +18,15 @@
 // not deployed yet), everything is kept in localStorage, retried on the next
 // visit, and the report is still shown.
 //
+// The form is pre-filled from the My Account profile (user_profile/{email})
+// when the person has one, with a note that they can change anything for
+// this Findme. Their My Account profile is not changed by this form.
+//
 // Pure helpers (validateDetails, buildUserDoc, buildReportDoc ...) have no DOM
 // or network access so the Node tests can use them.
 // ============================================================
+
+import { profileToDetails } from "/staticfiles/mainfiles/findme/findme-profile.js";
 
 export const GATE_MESSAGE = "Please login and fill the required details just to login and get your report.";
 export const GATE_MESSAGE_HI = "Apni report dekhne ke liye login karo aur zaroori details bharo.";
@@ -265,15 +271,30 @@ export async function loadDetails(user) {
   return localDetails(user.uid);
 }
 
-// Name/phone from the account profile, to prefill the form (read only).
+// What the form can take from a user_profile document (pure, tested):
+// { name, mobile, stage, stream, state, city }, only values the form accepts.
+export function hintsFromProfile(profile, today = new Date()) {
+  const h = profileToDetails(profile, { states: STATES, today });
+  const stage = STAGE_OPTIONS.some(([k]) => k === h.stage) ? h.stage : null;
+  const streams = stage ? STREAMS[stage] : [];
+  return {
+    name: h.name,
+    mobile: normalizeMobile(h.mobile) || "",
+    stage,
+    stream: streams.some(([k]) => k === h.stream) ? h.stream : null,
+    state: STATES.includes(h.state) ? h.state : null,
+    city: h.city || "",
+  };
+}
+
+// Details from the account profile, to prefill the form (read only).
 export async function profileHints(user) {
   if (!user) return {};
   try {
     const snap = await withTimeout(window.getDoc(window.doc(window.db, "user_profile", user.email)), 4000);
     if (!snap || !snap.exists || !snap.exists()) return { name: user.displayName || "" };
-    const a = snap.data().about || {};
-    const name = [a.firstName, a.lastName].filter(Boolean).join(" ") || a.full_name || user.displayName || "";
-    return { name, mobile: a.phone || a.mobile || a.phoneNumber || "" };
+    const h = hintsFromProfile(snap.data());
+    return { ...h, name: h.name || user.displayName || "" };
   } catch (_) {
     return { name: user.displayName || "" };
   }
@@ -396,6 +417,7 @@ export function mountGate(el, opts) {
 
         <form id="fm-gate-form" novalidate>
           <p class="fm-gate-step"><span>2</span> ${hi ? "Tumhari details" : "Your details"}</p>
+          <p class="fm-gate-account" id="fm-g-account" role="status" hidden></p>
           <div class="fm-gf-grid">
             <div class="fm-gf"><label for="fm-g-name">${hi ? "Poora naam" : "Full name"}</label>
               <input id="fm-g-name" name="name" type="text" autocomplete="name" maxlength="60" required value="${esc(d.name || "")}" data-ga-ignore />
@@ -571,12 +593,69 @@ export function mountGate(el, opts) {
 
   renderAuth();
 
+  // Fill the empty fields from the My Account profile and say so. Values the
+  // person already has here (from the quiz, saved Findme details or typing)
+  // are kept: they may be doing this Findme for something else.
+  function fillFromAccount(hints = {}) {
+    const filled = [];
+    const setText = (id, key, value) => {
+      const input = $(id);
+      if (input && !input.value.trim() && value) {
+        input.value = value;
+        filled.push(key);
+      }
+    };
+    setText("fm-g-name", "name", hints.name);
+    setText("fm-g-mobile", "mobile", normalizeMobile(hints.mobile) || "");
+    const stageEl = $("fm-g-stage");
+    if (!stageEl.value && hints.stage && STAGE_OPTIONS.some(([k]) => k === hints.stage)) {
+      stageEl.value = hints.stage;
+      fillStreams(hints.stage, hints.stream);
+      filled.push("stage");
+      if ($("fm-g-stream").value) filled.push("stream");
+    } else if (stageEl.value && stageEl.value === hints.stage && !$("fm-g-stream").value && hints.stream && streamsFor(hints.stage).some(([k]) => k === hints.stream)) {
+      $("fm-g-stream").value = hints.stream;
+      filled.push("stream");
+    }
+    const stateEl = $("fm-g-state");
+    if (!stateEl.value && hints.state && STATES.includes(hints.state)) {
+      stateEl.value = hints.state;
+      filled.push("state");
+    }
+    setText("fm-g-city", "city", hints.city);
+    const note = $("fm-g-account");
+    if (filled.length) {
+      note.textContent = accountNote(filled, hi);
+      note.hidden = false;
+      track("findme_gate_prefill", { fields: filled.join(","), mode });
+    }
+    return filled;
+  }
+
   return {
     setUser(u) {
       user = realUser(u);
       renderAuth();
     },
+    fillFromAccount,
   };
+}
+
+const FIELD_NAMES = {
+  en: { name: "name", mobile: "mobile number", stage: "where you are", stream: "stream", state: "state", city: "city" },
+  hi: { name: "naam", mobile: "mobile number", stage: "tum kahan ho", stream: "stream", state: "state", city: "shehar" },
+};
+export function joinNames(keys, hi = false) {
+  const names = keys.map((k) => FIELD_NAMES[hi ? "hi" : "en"][k] || k);
+  if (names.length < 2) return names[0] || "";
+  return names.slice(0, -1).join(", ") + (hi ? " aur " : " and ") + names[names.length - 1];
+}
+export function accountNote(keys, hi = false) {
+  const list = joinNames(keys, hi);
+  const eg = keys.includes("stream") ? (hi ? " (jaise Computer Science ki jagah Electrical)" : " (for example Electrical instead of Computer Science)") : "";
+  return hi
+    ? `Tumhari My Account profile se bhara: ${list}. Agar ye Findme kisi aur cheez ke liye hai${eg}, to badal do. Isse tumhari My Account profile nahi badlegi.`
+    : `Filled from your My Account profile: ${list}. Change anything if this Findme is for something else${eg}. Your My Account profile won't change.`;
 }
 
 // Plain-language messages for the Firebase Auth error codes people hit.

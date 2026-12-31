@@ -344,3 +344,22 @@
   .fm-wp { break-inside: avoid; }
   .fm-wp .fm-wp-chips li { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---- My Account: pre-filled notes, the Quick banner and the save offer ---- */
+.fm-gate-account, .fm-stage-note, .fm-quiz-note {
+  background: #eef6ff; border: 1px solid #cfe2fb; color: #1d3b66; border-radius: 10px;
+  padding: 8px 12px; font-size: 0.9rem; margin: 8px 0 12px; text-align: left;
+}
+.fm-gate-account[hidden], .fm-stage-note[hidden], .fm-quiz-note[hidden] { display: none; }
+.fm-quiz-note a, .fm-acct-banner a, .fm-acct-offer a { color: var(--sd-brand, #2b3990); font-weight: 600; }
+.fm-acct-banner, .fm-acct-offer {
+  background: #fff; border: 1px solid var(--sd-border, #e5e8f0); border-left: 4px solid var(--sd-brand, #2b3990);
+  border-radius: 12px; padding: 14px 16px; margin: 0 0 16px; box-shadow: 0 4px 14px rgba(29, 37, 89, 0.06);
+}
+.fm-acct-offer { border-left-color: var(--sd-green-light, #40c351); }
+.fm-acct-banner p, .fm-acct-offer p { margin: 0 0 8px; }
+.fm-acct-banner p:last-child, .fm-acct-offer p:last-child { margin-bottom: 0; }
+.fm-acct-banner i { color: var(--sd-brand, #2b3990); margin-right: 6px; }
+.fm-acct-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.fm-acct-link { font-size: 0.92rem; }
+@media print { .fm-acct-banner, .fm-acct-offer { display: none; } }

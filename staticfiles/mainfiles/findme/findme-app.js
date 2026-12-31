@@ -14,9 +14,9 @@ import { buildReport, buildQuickReport, renderReportHTML, resultSummary, drawSha
 import { workProfileRequest, renderWorkProfilesHTML } from "/staticfiles/mainfiles/findme/findme-workprofiles.js";
 import { fetchWorkProfiles } from "/staticfiles/mainfiles/findme/findme-workprofiles-api.js";
 import { syncSession, finishSession, loadLocal, clearLocal, ensureUser } from "/staticfiles/mainfiles/findme/findme-store.js";
-import { loadProfile, profileToEvidence, inferStage, hasEnoughSignal } from "/staticfiles/mainfiles/findme/findme-profile.js";
+import { loadProfile, profileToEvidence, inferStage, stageFromProfile, hasEnoughSignal, accountSaveFromDetails } from "/staticfiles/mainfiles/findme/findme-profile.js";
 import {
-  currentUser, loadDetails, isComplete, mountGate, saveUnlock, pending, profileHints, flushUnsynced, captureUtm, validateDetails,
+  currentUser, loadDetails, isComplete, mountGate, saveUnlock, pending, hintsFromProfile, joinNames, flushUnsynced, captureUtm, validateDetails,
 } from "/staticfiles/mainfiles/findme/findme-gate.js";
 
 // Site switches from site_features.js, put on the page by findme/index.ejs.
@@ -52,8 +52,16 @@ const UI = {
     quickTitle: "Quick Findme", quickDesc: "6 to 8 adaptive questions, about a minute. Logged in with a filled profile? We can use that instead.", quickGo: "Get my quick result →",
     detailedTitle: "Detailed Findme", detailedDesc: "15 to 25 adaptive questions from the full bank. The most accurate result, and half the report is free to see.", detailedGo: "Start the full quiz →",
     quickReading: "Getting things ready…",
-    quickNeedLogin: "Quick Findme uses your saved profile. Please log in first, or take the Detailed Findme (no login needed).",
-    quickLoginBtn: "Log in", quickThin: "There isn't enough in your profile yet for a good estimate. The Detailed Findme (15 to 25 questions) will give you a real result.",
+    quickNeedLogin: "Have a My Account profile? <a href=\"{login}\">Log in</a> and Quick Findme can use it instead of these questions.",
+    quickLoginBtn: "Log in", quickThin: "Your <a href=\"/myaccount/\">My Account profile</a> doesn't have enough in it yet for an instant result, so here are a few quick questions. Add your skills and education there to skip them next time.",
+    fromAccount: (why) => `We built this from your My Account profile${why ? ` (${why})` : ""}. It shows what you've studied and done, which may not be what you want next.`,
+    fromAccountAlt: "Doing this Findme for a different field? Answer 6 to 8 quick questions instead", fromAccountEdit: "Update My Account",
+    stageFromAccount: "Picked from your My Account profile. Change it if this Findme is for a different stage.",
+    stageFromDetails: "Picked from your last Findme details. Change it if things have changed.",
+    offerTitle: "Save these to your My Account profile too?",
+    offerText: (list) => `Your My Account profile doesn't have your ${list} yet. Save them there so you don't have to type them again.`,
+    offerSave: "Save to My Account", offerNo: "No thanks", offerSaving: "Saving…",
+    offerDone: "Saved to your My Account profile.", offerOpen: "Open My Account", offerFail: "Couldn't save right now. You can add these in My Account later.",
   },
   hi: {
     pill: "FREE · QUICK YA DETAILED · POORI REPORT LOGIN KE BAAD",
@@ -79,8 +87,16 @@ const UI = {
     quickTitle: "Quick Findme", quickDesc: "6 se 8 adaptive sawaal, lagbhag ek minute. Login aur profile bhari ho to usi se result.", quickGo: "Quick result do →",
     detailedTitle: "Detailed Findme", detailedDesc: "Poore bank se 15 se 25 adaptive sawaal. Sabse sahi result, aur aadhi report free mein dikhegi.", detailedGo: "Poora quiz shuru karo →",
     quickReading: "Taiyaari ho rahi hai…",
-    quickNeedLogin: "Quick Findme tumhari saved profile use karta hai. Pehle log in karo, ya Detailed Findme karo (login nahi chahiye).",
-    quickLoginBtn: "Log in", quickThin: "Abhi tumhari profile mein itna nahi hai ki achha estimate ban sake. Detailed Findme (15 se 25 sawaal) se asli result milega.",
+    quickNeedLogin: "My Account profile hai? <a href=\"{login}\">Log in karo</a>, phir Quick Findme in sawaalon ki jagah usi se result dega.",
+    quickLoginBtn: "Log in", quickThin: "Tumhari <a href=\"/myaccount/\">My Account profile</a> mein abhi itna nahi hai ki turant result ban sake, isliye kuch quick sawaal hain. Wahan apni skills aur education bhar do, agli baar sawaal nahi aayenge.",
+    fromAccount: (why) => `Ye result tumhari My Account profile se bana hai${why ? ` (${why})` : ""}. Ye dikhata hai tumne kya padha aur kiya hai, jo zaroori nahi ki tum aage karna chaho.`,
+    fromAccountAlt: "Kisi aur field ke liye Findme kar rahe ho? Iski jagah 6 se 8 quick sawaal do", fromAccountEdit: "My Account update karo",
+    stageFromAccount: "Tumhari My Account profile se chuna. Agar ye Findme kisi aur stage ke liye hai to badal do.",
+    stageFromDetails: "Tumhari pichhli Findme details se chuna. Kuch badla hai to badal do.",
+    offerTitle: "Ye details My Account profile mein bhi save karein?",
+    offerText: (list) => `Tumhari My Account profile mein abhi ${list} nahi hai. Wahan save kar do, taaki dobara type na karna pade.`,
+    offerSave: "My Account mein save karo", offerNo: "Nahi, rehne do", offerSaving: "Save ho raha hai…",
+    offerDone: "Tumhari My Account profile mein save ho gaya.", offerOpen: "My Account kholo", offerFail: "Abhi save nahi hua. Baad mein My Account mein bhar sakte ho.",
   },
 };
 
@@ -177,15 +193,72 @@ function accessFor(report) {
   return report.mode === "quick" ? "locked" : "half";
 }
 
+// ---------------------------------------------------------------- My Account profile
+// user_profile/{email} (+ smart_profiles, assessments), loaded once per user
+// and shared by Quick Findme, the start screen and the details form.
+let accountCache = null; // { uid, promise }
+function myAccount(user = authUser) {
+  if (!user || user.isAnonymous || !user.email) return Promise.resolve(null);
+  if (!accountCache || accountCache.uid !== user.uid) {
+    accountCache = { uid: user.uid, promise: loadProfile({ user }).then((r) => (r && r.signedIn ? r : null)).catch(() => null) };
+  }
+  return accountCache.promise;
+}
+
+// Detailed Findme: pick the stage on the start screen from the saved Findme
+// details or My Account, with a note, unless the visitor already picked one.
+async function preselectStage() {
+  if (selectedStage()) return;
+  let stage = userDetails && userDetails.stage;
+  let from = stage ? "stageFromDetails" : null;
+  if (!stage) {
+    const acc = await myAccount();
+    stage = acc && stageFromProfile(acc.data);
+    from = stage ? "stageFromAccount" : null;
+  }
+  if (!stage || selectedStage()) return;
+  const radio = document.querySelector(`input[name="fm-stage"][value="${stage}"]`);
+  if (!radio) return;
+  radio.checked = true;
+  let note = $("fm-stage-note");
+  if (!note) {
+    note = document.createElement("p");
+    note.id = "fm-stage-note";
+    note.className = "fm-stage-note";
+    radio.closest("fieldset").appendChild(note);
+  }
+  note.dataset.i18n = from;
+  note.textContent = t(from);
+  note.hidden = false;
+  track("findme_stage_prefill", { source: from === "stageFromAccount" ? "my_account" : "details", stage });
+}
+
+// A short note above the first quiz question (Quick Findme).
+function quizNote(html) {
+  let el = $("fm-quiz-note");
+  if (!el) {
+    const area = document.querySelector("#fm-quiz .fm-stage-area");
+    if (!area) return;
+    el = document.createElement("p");
+    el.id = "fm-quiz-note";
+    el.className = "fm-quiz-note";
+    el.setAttribute("role", "status");
+    area.parentNode.insertBefore(el, area);
+  }
+  el.innerHTML = html || "";
+  el.hidden = !html;
+}
+
 // ---------------------------------------------------------------- start
 function begin() {
   startQuiz("detailed");
 }
 
-function startQuiz(mode) {
+function startQuiz(mode, { note = "" } = {}) {
   const stage = mode === "detailed" ? selectedStage() : null;
   if (mode === "detailed" && !stage) return showStageStep();
   stageStep = false;
+  quizNote(note);
   $("fm-stage-hint").hidden = true;
   $("fm-quick-status").hidden = true;
   session = createSession({ stage, lang, bankVersion: bank.version, mode });
@@ -220,14 +293,7 @@ async function quickFindme() {
   $("fm-stage-hint").hidden = true;
   quickStatus(t("quickReading"));
   await (accessReady || refreshAccess());
-  let res = null;
-  if (authUser) {
-    try {
-      res = await loadProfile();
-    } catch (_) {
-      res = null;
-    }
-  }
+  const res = authUser ? await myAccount(authUser) : null;
   busy = false;
   btn.classList.remove("fm-busy");
   $("fm-quick-status").hidden = true;
@@ -257,8 +323,24 @@ async function quickFindme() {
       presentReport(report);
       return;
     }
+    track("findme_quick_profile_thin", {});
+    startQuiz("quick", { note: t("quickThin") });
+    return;
   }
-  startQuiz("quick");
+  const login = "/login/?redirect_url=" + encodeURIComponent("/findme/?mode=quick");
+  startQuiz("quick", { note: authUser ? "" : t("quickNeedLogin").replace("{login}", login) });
+}
+
+// The note on a Quick result built from My Account: where it came from, and
+// the way out for someone doing this Findme for a different field.
+function accountBannerHTML() {
+  const why = [...new Set(((quickInputs && quickInputs.facts) || []).map((x) => x.why))].slice(0, 3);
+  const list = why.length < 2 ? why[0] || "" : why.slice(0, -1).join(", ") + (lang === "hi" ? " aur " : " and ") + why[why.length - 1];
+  return `<div class="fm-acct-banner" role="note">
+    <p><i class="fa-solid fa-id-card" aria-hidden="true"></i> ${esc(t("fromAccount", list))}</p>
+    <p class="fm-acct-actions"><button type="button" class="sd-btn sd-btn-primary" data-fm-action="quick-quiz" data-ga-name="findme_quick_answer_instead">${esc(t("fromAccountAlt"))}</button>
+    <a class="fm-acct-link" href="/myaccount/" data-ga-name="findme_quick_edit_account">${esc(t("fromAccountEdit"))}</a></p>
+  </div>`;
 }
 
 // A prior detailed result nudges the dims that define that cluster.
@@ -300,6 +382,7 @@ function submit(value) {
     return;
   }
   restoreFrom = null;
+  quizNote("");
   // (the click itself is tracked by ga.js via data-ga-* : position + type only)
   syncSession(session, { bankVersion: bank.version, phaseLog: replay(bank, session).phaseLog });
   toast(feedbackFor(q, value));
@@ -403,7 +486,8 @@ function presentReport(report) {
 // Paint a report into the result box and focus it.
 function renderReportInto(report, access = "full") {
   const box = $("fm-result");
-  box.innerHTML = renderReportHTML(report, { access, features: FEATURES });
+  const banner = report.mode === "quick" && reportSource === "profile" ? accountBannerHTML() : "";
+  box.innerHTML = accountOfferHTML() + banner + renderReportHTML(report, { access, features: FEATURES });
   if (access === "full" && report.ok) showWorkProfiles(report);
   show("fm-result");
   window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 80, behavior: reduceMotion ? "auto" : "smooth" });
@@ -476,29 +560,98 @@ function mountGateFor(report, access) {
         await unlock(userDetails, user, access);
         return true;
       }
-      profileHints(user).then((h) => {
-        const fill = (id, v) => {
-          const el = document.getElementById(id);
-          if (el && !el.value && v) el.value = v;
-        };
-        fill("fm-g-name", h.name);
-        fill("fm-g-mobile", h.mobile);
-      });
+      prefillFromAccount(gate, user);
       return false;
     },
   });
   track("findme_gate_view", { mode: report.mode, access, logged_in: !!authUser });
-  if (authUser && !userDetails) {
-    profileHints(authUser).then((h) => {
-      const fill = (id, v) => {
-        const el = document.getElementById(id);
-        if (el && !el.value && v) el.value = v;
-      };
-      fill("fm-g-name", h.name);
-      fill("fm-g-mobile", h.mobile);
-    });
-  }
+  if (authUser) prefillFromAccount(gate, authUser);
   return gate;
+}
+
+// Empty fields of the details form <- My Account profile (with a note).
+function prefillFromAccount(gate, user) {
+  myAccount(user).then((acc) => {
+    if (!acc || !acc.profile || !document.contains($("fm-gate-form"))) return;
+    gate.fillFromAccount(hintsFromProfile(acc.profile));
+  });
+}
+
+// ---------------------------------------------------------------- save back to My Account
+// After the details form: offer to add what My Account doesn't have yet
+// (name, mobile, state, city). Only with a click; never overwrites.
+let accountOffer = null; // { uid, save, state: "ask" | "saving" | "done" | "error" }
+const OFFER_OFF = "findme_account_offer_off";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+async function offerAccountSave(details, user) {
+  accountOffer = null;
+  try {
+    if ((JSON.parse(localStorage.getItem(OFFER_OFF) || "[]") || []).includes(user.uid)) return;
+  } catch (_) {}
+  const acc = await myAccount(user);
+  if (!acc) return;
+  const save = accountSaveFromDetails(acc.profile, details, { email: user.email });
+  if (!save) return;
+  accountOffer = { uid: user.uid, save, state: "ask" };
+  paintAccountOffer();
+  track("findme_account_offer", { fields: save.fields.join(","), kind: save.kind });
+}
+
+function accountOfferHTML() {
+  const o = accountOffer;
+  if (!o || !authUser || o.uid !== authUser.uid) return "";
+  const hi = lang === "hi";
+  let body;
+  if (o.state === "done") body = `<p>${esc(t("offerDone"))} <a href="/myaccount/" data-ga-name="findme_account_open">${esc(t("offerOpen"))}</a></p>`;
+  else if (o.state === "error") body = `<p>${esc(t("offerFail"))}</p>`;
+  else {
+    body = `<p><strong>${esc(t("offerTitle"))}</strong> ${esc(t("offerText", joinNames(o.save.fields, hi)))}</p>
+      <p class="fm-acct-actions"><button type="button" class="sd-btn sd-btn-primary" data-fm-action="acct-save" data-ga-name="findme_account_save"${o.state === "saving" ? " disabled" : ""}>${esc(o.state === "saving" ? t("offerSaving") : t("offerSave"))}</button>
+      <button type="button" class="sd-btn sd-btn-ghost" data-fm-action="acct-no" data-ga-name="findme_account_no"${o.state === "saving" ? " disabled" : ""}>${esc(t("offerNo"))}</button></p>`;
+  }
+  return `<div class="fm-acct-offer" id="fm-acct-offer" role="region" aria-label="My Account">${body}</div>`;
+}
+
+function paintAccountOffer() {
+  const box = $("fm-result");
+  const html = accountOfferHTML();
+  const old = $("fm-acct-offer");
+  if (old) old.outerHTML = html;
+  else if (html && box) box.insertAdjacentHTML("afterbegin", html);
+}
+
+async function saveAccountOffer() {
+  const o = accountOffer;
+  if (!o || o.state !== "ask" || !authUser) return;
+  o.state = "saving";
+  paintAccountOffer();
+  try {
+    const ref = window.doc(window.db, "user_profile", authUser.email);
+    if (o.save.kind === "create") await window.setDoc(ref, o.save.data);
+    else await window.updateDoc(ref, o.save.patch);
+    o.state = "done";
+    accountCache = null; // read it again next time
+    track("findme_account_saved", { fields: o.save.fields.join(","), kind: o.save.kind });
+  } catch (err) {
+    o.state = "error";
+    track("findme_account_save_error", { code: String((err && err.code) || "failed").slice(0, 40) });
+  }
+  paintAccountOffer();
+}
+
+function declineAccountOffer() {
+  const o = accountOffer;
+  if (!o) return;
+  try {
+    const off = JSON.parse(localStorage.getItem(OFFER_OFF) || "[]") || [];
+    if (!off.includes(o.uid)) off.push(o.uid);
+    localStorage.setItem(OFFER_OFF, JSON.stringify(off.slice(-20)));
+  } catch (_) {}
+  accountOffer = null;
+  paintAccountOffer();
+  $("fm-acct-offer")?.remove();
+  track("findme_account_declined", {});
 }
 
 async function unlock(details, user, accessBefore) {
@@ -514,6 +667,7 @@ async function unlock(details, user, accessBefore) {
   gateShownAt = 0;
   track("findme_unlock_done", { mode: report.mode, saved_to: res.savedTo });
   presentReport(report);
+  offerAccountSave(details, user);
 }
 
 // Back from /login/ or /signup/ (?unlock=1): finish the unlock with the
@@ -1011,7 +1165,13 @@ async function boot() {
   applyLang();
   document.querySelectorAll(".fm-lang-btn").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
   $("fm-lang-mini").addEventListener("click", () => setLang(lang === "hi" ? "en" : "hi"));
-  document.querySelectorAll('input[name="fm-stage"]').forEach((r) => r.addEventListener("change", () => ($("fm-stage-hint").hidden = true)));
+  document.querySelectorAll('input[name="fm-stage"]').forEach((r) =>
+    r.addEventListener("change", () => {
+      $("fm-stage-hint").hidden = true;
+      const note = $("fm-stage-note");
+      if (note) note.hidden = true;
+    })
+  );
   $("fm-begin").disabled = true;
   bank = await loadQuestionBank();
   if (!bank) {
@@ -1039,6 +1199,12 @@ async function boot() {
       track("findme_quick_to_detailed", {});
       goDetailed();
     }
+    if (action === "quick-quiz") {
+      track("findme_quick_profile_to_quiz", {});
+      startQuiz("quick");
+    }
+    if (action === "acct-save") saveAccountOffer();
+    if (action === "acct-no") declineAccountOffer();
   });
   // PDF: open every "Next steps" panel while printing, then restore
   let closed = [];
@@ -1051,7 +1217,10 @@ async function boot() {
 
   // who is logged in (and their details); retry anything saved offline
   accessReady = refreshAccess().then((a) => {
-    if (authUser) flushUnsynced(authUser).catch(() => {});
+    if (authUser) {
+      flushUnsynced(authUser).catch(() => {});
+      preselectStage().catch(() => {});
+    }
     return a;
   });
 
