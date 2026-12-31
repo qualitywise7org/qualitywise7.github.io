@@ -17,6 +17,8 @@ const features = {
   utilityTools: true, //    header menu, footer column, homepage card + tool grid
   careerPath: true, //      /career-path/ (Career Pathway graph): header link, homepage card,
   //                        footer link in the Findme column
+  taxFiling: true, //       /tax-filing/ (ITR filing request via a Google Form, a CA
+  //                        follows up): header link, right of Career Pathway
 
   // ---- hidden for now ----
   smartDecisions: false, // header "Smart Decisions" menu, footer column, homepage
